@@ -3,7 +3,7 @@ from time import time
 import pickle as pk
 import mediapipe as mp
 import pandas as pd
-import pyttsx4
+import pyttsx3
 import multiprocessing as mtp
 
 from recommendations import check_pose_angle
@@ -11,8 +11,9 @@ from landmarks import extract_landmarks
 from calc_angles import rangles
 
 
+
 def init_cam():
-    cam = cv2.VideoCapture(0)
+    cam = cv2.VideoCapture("demo.mp4")
     cam.set(cv2.CAP_PROP_AUTOFOCUS, 0)
     cam.set(cv2.CAP_PROP_FOCUS, 360)
     cam.set(cv2.CAP_PROP_BRIGHTNESS, 130)
@@ -24,10 +25,10 @@ def init_cam():
 
 def get_pose_name(index):
     names = {
-        0: "Adho Mukha Svanasana",
-        1: "Phalakasana",
-        2: "Utkata Konasana",
-        3: "Vrikshasana",
+        2: "Crow",
+        0: "tree",
+        1: "virabhadrasana_II",
+
     }
     return str(names[index])
 
@@ -65,7 +66,7 @@ def init_dicts():
     return cols, landmarks_points_array
 
 
-engine = pyttsx4.init()
+engine = pyttsx3.init()
 
 
 def tts(tts_q):
@@ -103,9 +104,9 @@ def destory(cam, tts_proc, tts_q):
 
 if __name__ == "__main__":
     cam = init_cam()
-    model = pk.load(open("./models/4_poses.model", "rb"))
+    model = pk.load(open("./models/poses.model", "rb"))
     cols, landmarks_points_array = init_dicts()
-    angles_df = pd.read_csv("./csv_files/4_angles_poses_angles.csv")
+    angles_df = pd.read_csv("./csv_files/poses_angles.csv")
     mp_drawing = mp.solutions.drawing_utils
     mp_pose = mp.solutions.pose
 
@@ -154,14 +155,54 @@ if __name__ == "__main__":
                     )
 
                     angles = rangles(df, landmarks_points_array)
-                    suggestions = check_pose_angle(
+                    suggestions, wrong_joints = check_pose_angle(
                         prediction[0], angles, angles_df)
 
                     if time() > tts_last_exec:
                         tts_q.put([
                             suggestions[0]
                         ])
-                        tts_last_exec = time() + 5
+                        tts_last_exec = time() + 2
+
+                 
+                    for connection in mp_pose.POSE_CONNECTIONS:
+                        start_idx, end_idx = connection
+                        h, w, _ = flipped.shape
+                        start = landmarks.landmark[start_idx]
+                        end = landmarks.landmark[end_idx]
+                        x1, y1 = int(start.x * w), int(start.y * h)
+                        x2, y2 = int(end.x * w), int(end.y * h)
+
+                        # ánh xạ index landmark → tên khớp
+                        joint_map = {
+                            11: "armpit_left", 12: "armpit_right",
+                            13: "elbow_left", 14: "elbow_right",
+                            23: "hip_left", 24: "hip_right",
+                            25: "knee_left", 26: "knee_right",
+                            27: "ankle_left", 28: "ankle_right",
+                        }
+
+                        # kiểm tra nếu 1 trong 2 đầu thuộc khớp sai
+                        wrong = False
+                        for j_id in [start_idx, end_idx]:
+                            if j_id in joint_map and joint_map[j_id] in wrong_joints:
+                                wrong = True
+
+                        color = (0, 0, 255) if wrong else (0, 255, 0)
+                        cv2.line(flipped, (x1, y1), (x2, y2), color, 3)
+                    if len(suggestions) > 0:
+                        y0 = 40
+                        for i, line in enumerate(suggestions):
+                            cv2.putText(
+                                flipped,
+                                line,
+                                (10, y0 + i * 25),
+                                cv2.FONT_HERSHEY_SIMPLEX,
+                                0.6,
+                                (0, 255, 255),  # màu vàng
+                                2,
+                                cv2.LINE_AA,
+                            )
 
                 else:
                     cv2_put_text(

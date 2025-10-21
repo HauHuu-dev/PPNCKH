@@ -35,68 +35,98 @@ def check_joint(angles, joint_name, threshold, body_position):
     return None
 
 
+# def check_pose_angle(pose_index, angles, df):
+#     result = []
+    
+
+#     result.append(check_joint(
+#         angles,
+#         "armpit_right",
+#         int(df.loc[pose_index, "armpit_left"]),
+#         "body"
+#     ))
+#     result.append(check_joint(
+#         angles,
+#         "armpit_left",
+#         int(df.loc[pose_index, "armpit_right"]),
+#         "body"
+#     ))
+#     result.append(check_joint(
+#         angles,
+#         "elbow_right",
+#         int(df.loc[pose_index, "elbow_left"]),
+#         "arm"
+#     ))
+#     result.append(check_joint(
+#         angles,
+#         "elbow_left",
+#         int(df.loc[pose_index, "elbow_right"]),
+#         "arm"
+#     ))
+#     result.append(check_joint(
+#         angles,
+#         "hip_right",
+#         int(df.loc[pose_index, "hip_left"]),
+#         "pelvis"
+#     ))
+#     result.append(check_joint(
+#         angles,
+#         "hip_left",
+#         int(df.loc[pose_index, "hip_right"]),
+#         "pelvis"
+#     ))
+#     result.append(check_joint(
+#         angles,
+#         "knee_right",
+#         int(df.loc[pose_index, "knee_left"]),
+#         "calf"
+#     ))
+#     result.append(check_joint(
+#         angles,
+#         "knee_left",
+#         int(df.loc[pose_index, "knee_right"]),
+#         "calf"
+#     ))
+#     result.append(check_joint(
+#         angles,
+#         "ankle_right",
+#         int(df.loc[pose_index, "ankle_left"]),
+#         "foot"
+#     ))
+#     result.append(check_joint(
+#         angles,
+#         "ankle_left",
+#         int(df.loc[pose_index, "ankle_right"]),
+#         "foot"
+#     ))
+
+#     return [message for message in result if message is not None]
+
 def check_pose_angle(pose_index, angles, df):
     result = []
+    wrong_joints = []  # 🔴 thêm danh sách khớp sai
+    angles_dict = init()
 
-    result.append(check_joint(
-        angles,
-        "armpit_right",
-        int(df.loc[pose_index, "armpit_left"]),
-        "body"
-    ))
-    result.append(check_joint(
-        angles,
-        "armpit_left",
-        int(df.loc[pose_index, "armpit_right"]),
-        "body"
-    ))
-    result.append(check_joint(
-        angles,
-        "elbow_right",
-        int(df.loc[pose_index, "elbow_left"]),
-        "arm"
-    ))
-    result.append(check_joint(
-        angles,
-        "elbow_left",
-        int(df.loc[pose_index, "elbow_right"]),
-        "arm"
-    ))
-    result.append(check_joint(
-        angles,
-        "hip_right",
-        int(df.loc[pose_index, "hip_left"]),
-        "pelvis"
-    ))
-    result.append(check_joint(
-        angles,
-        "hip_left",
-        int(df.loc[pose_index, "hip_right"]),
-        "pelvis"
-    ))
-    result.append(check_joint(
-        angles,
-        "knee_right",
-        int(df.loc[pose_index, "knee_left"]),
-        "calf"
-    ))
-    result.append(check_joint(
-        angles,
-        "knee_left",
-        int(df.loc[pose_index, "knee_right"]),
-        "calf"
-    ))
-    result.append(check_joint(
-        angles,
-        "ankle_right",
-        int(df.loc[pose_index, "ankle_left"]),
-        "foot"
-    ))
-    result.append(check_joint(
-        angles,
-        "ankle_left",
-        int(df.loc[pose_index, "ankle_right"]),
-        "foot"
-    ))
+    for joint_name in angles_dict.keys():
+        side = joint_name.split("_")[-1]
+        opposite_joint = f"{joint_name.split('_')[0]}_{'left' if side == 'right' else 'right'}"
+        body_part = {
+            "armpit": "body",
+            "elbow": "arm",
+            "hip": "pelvis",
+            "knee": "calf",
+            "ankle": "foot"
+        }[joint_name.split("_")[0]]
 
-    return [message for message in result if message is not None]
+        msg = check_joint(
+            angles,
+            joint_name,
+            int(df.loc[pose_index, opposite_joint]),
+            body_part
+        )
+
+        if msg is not None:
+            result.append(msg)
+            wrong_joints.append(joint_name)  # ✅ thêm khớp sai vào danh sách
+
+    return [m for m in result if m is not None], wrong_joints
