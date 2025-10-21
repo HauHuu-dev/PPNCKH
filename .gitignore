@@ -168,4 +168,4 @@ poses_dataset/angles/*
 poses_dataset/Images/*
 !poses_dataset/Images/.gitkeep
 
-venv
+venv/
