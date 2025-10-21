@@ -169,3 +169,17 @@ poses_dataset/Images/*
 !poses_dataset/Images/.gitkeep
 
 venv/
+
+# Data and models
+*.pkl
+*.mp4
+*.mov
+*.avi
+
+# Jupyter checkpoints
+.ipynb_checkpoints/
+
+# Cache and temp
+__pycache__/
+*.log
+*.tmp
